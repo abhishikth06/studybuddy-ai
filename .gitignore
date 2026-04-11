@@ -1,0 +1,19 @@
+# Environment files (don't push your API key!)
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+
+# Chainlit
+.chainlit/
+chainlit.log
+.files/
+
+# OS specific
+.DS_Store
+Thumbs.db
