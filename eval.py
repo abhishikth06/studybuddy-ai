@@ -1,11 +1,14 @@
-"""Score StudyBuddy on your own questions.  Usage: python eval.py [questions.jsonl]
+"""Score StudyBuddy on your own questions.
+
+Usage: python eval.py [questions.jsonl] [--mode hybrid|vector]
+Run it once in each mode to see what hybrid search changes.
 
 Each line: {"question": "...", "file": "syllabus.pdf", "page": 3, "keywords": ["..."]}
 For a question your files do NOT answer, use: {"question": "...", "page": null}
 """
+import argparse
 import json
 import os
-import sys
 
 import llm
 from rag import cited_sources
@@ -24,7 +27,7 @@ def score(case: dict, chunks, reply: str) -> dict:
     }
 
 
-def main(path: str = "eval/questions.jsonl") -> None:
+def main(path: str = "eval/questions.jsonl", mode: str = llm.SEARCH_MODE) -> None:
     index = llm.open_index()
     if not index.count():
         raise SystemExit("Nothing indexed. Run: python ingest.py")
@@ -35,7 +38,7 @@ def main(path: str = "eval/questions.jsonl") -> None:
 
     totals: dict[str, list[bool]] = {}
     for case in cases:
-        chunks = index.search(case["question"])
+        chunks = index.search(case["question"], mode=mode)
         result = score(case, chunks, llm.answer(case["question"], chunks, []))
         for name, passed in result.items():
             totals.setdefault(name, []).append(passed)
@@ -43,10 +46,14 @@ def main(path: str = "eval/questions.jsonl") -> None:
         if failed:
             print(f"FAIL {', '.join(failed)}: {case['question']}")
 
-    print(f"\n{len(cases)} questions")
+    print(f"\n{len(cases)} questions, {mode} search")
     for name, values in totals.items():
         print(f"{name}: {sum(values)}/{len(values)} ({100 * sum(values) / len(values):.0f}%)")
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:])
+    parser = argparse.ArgumentParser()
+    parser.add_argument("path", nargs="?", default="eval/questions.jsonl")
+    parser.add_argument("--mode", choices=["hybrid", "vector"], default=llm.SEARCH_MODE)
+    arguments = parser.parse_args()
+    main(arguments.path, arguments.mode)

@@ -7,6 +7,9 @@ StudyBuddy is a sleek, AI-powered college assistant designed to help students ma
 ## ✨ Features
 
 - 🔎 **Cited answers**: Answers from your own PDFs, with the file and page.
+- 📎 **Upload in chat**: Attach a PDF to a message and ask about it straight away.
+- 🧪 **Quiz mode**: Type `/quiz arrays` for questions from your own files, marked with the page.
+- 🧭 **Hybrid search**: Matches by meaning and by exact words, such as course codes.
 - 📚 **Concept Mastery**: Clear, jargon-free explanations of complex academic topics.
 - 📝 **Study Support**: Instant summaries, quiz generation, and lecture breakdown.
 - 🎓 **Campus Life**: Advice on time management, productivity, and stress handling.
@@ -46,6 +49,7 @@ Put PDFs in `data/`, then run:
 python ingest.py
 ```
 The text is sent to the Gemini API to be indexed.
+You can also attach a PDF in the chat. It is saved to `data/` and shared with everyone using the same app.
 
 ### 5. Launch StudyBuddy
 ```bash
@@ -54,6 +58,7 @@ chainlit run app.py -w
 
 ## 📊 Measure accuracy
 Copy `eval/questions.example.jsonl` to `eval/questions.jsonl`, write your own questions, then run `python eval.py`.
+Compare search methods with `python eval.py --mode vector` and `python eval.py --mode hybrid`.
 Run the tests with `pip install -r requirements-dev.txt` and `python -m pytest`.
 
 ## 📖 Usage Examples
