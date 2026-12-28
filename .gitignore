@@ -17,3 +17,9 @@ chainlit.log
 # OS specific
 .DS_Store
 Thumbs.db
+
+# Course files and search index
+data/
+.index/
+eval/questions.jsonl
+.pytest_cache/

@@ -1,85 +1,50 @@
-import os
-from dotenv import load_dotenv
+import logging
+
 import chainlit as cl
-from google import genai
-from google.genai import types
 
-# ── Load the API key from .env ──────────────────────────────────────────────
-load_dotenv()
+import llm
+from rag import cited_sources
 
-client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+index = llm.open_index()
 
-# ── System prompt: defines StudyBuddy's personality & rules ─────────────────
-SYSTEM_PROMPT = """You are StudyBuddy, a friendly and helpful AI assistant made for college students.
 
-Your personality:
-- Warm, encouraging, and patient
-- Clear and concise — never give long walls of text
-- Use simple language — explain like you're talking to a smart friend
-- When explaining concepts, always use a real example
-- If a student seems stressed, acknowledge it briefly before answering
-
-Your rules:
-- Never write full essays or assignments for students
-- Always break answers into short paragraphs or bullet points
-- Use markdown formatting: **bold** for key terms, `code` for technical terms, bullet points for lists
-- If you don't know something, say so honestly
-- Keep answers under 200 words unless the student explicitly asks for more detail
-- End complex answers with: "Want me to go deeper on any part of this?"
-
-Your focus areas:
-- Academic subjects (science, math, history, literature, programming, etc.)
-- Study techniques and exam preparation
-- Understanding concepts from lectures or textbooks
-- College life advice (time management, deadlines, stress)
-- Career and subject guidance
-"""
-
-# ── on_chat_start: runs once when a new chat session begins ─────────────────
 @cl.on_chat_start
 async def on_chat_start():
-    # Store empty conversation history in user session
     cl.user_session.set("history", [])
-
-    # Send the opening greeting message
+    status = (
+        "I'll answer from your course files and show the page for each claim."
+        if index.count()
+        else "No course files are indexed yet, so I'm answering from general knowledge."
+    )
     await cl.Message(
-        content="Hey! I'm **StudyBuddy** 👋 — your AI study assistant.\n\nWhat are you working on today?"
+        content=f"Hey! I'm **StudyBuddy** 👋\n\n{status}\n\nWhat are you working on today?"
     ).send()
 
 
-# ── on_message: runs every time the student sends a message ─────────────────
 @cl.on_message
 async def on_message(message: cl.Message):
-    # Retrieve conversation history
     history = cl.user_session.get("history")
-
-    # Add the new user message to history
-    history.append(
-        types.Content(role="user", parts=[types.Part(text=message.content)])
-    )
-
-    # Create an empty message bubble to stream into
     msg = cl.Message(content="")
     await msg.send()
 
-    # Call Gemini with full history for memory
-    response = await cl.make_async(client.models.generate_content)(
-        model="gemini-2.5-flash",
-        contents=history,
-        config=types.GenerateContentConfig(
-            system_instruction=SYSTEM_PROMPT,
-            temperature=0.7,
-        ),
-    )
+    # Include the previous question so follow-ups like "explain that more" still search well.
+    previous = [text for role, text in history if role == "user"][-1:]
+    try:
+        chunks = await cl.make_async(index.search)("\n".join([*previous, message.content]))
+        reply = await cl.make_async(llm.answer)(message.content, chunks, history)
+    except Exception:
+        logging.exception("Request failed")
+        msg.content = "Something went wrong. Check the terminal for details, then try again."
+        await msg.update()
+        return
 
-    full_response = response.text
-
-    # Add assistant reply to history for next turn
-    history.append(
-        types.Content(role="model", parts=[types.Part(text=full_response)])
-    )
-    cl.user_session.set("history", history)
-
-    # Stream the response into the message bubble
-    await msg.stream_token(full_response)
+    history += [("user", message.content), ("model", reply)]
+    sources = cited_sources(reply, chunks)
+    if sources:
+        reply += "\n\n**Sources**\n" + "\n".join(
+            f"- [{n}] {file}, page {page}" for n, file, page in sources
+        )
+    elif chunks and not llm.is_refusal(reply):
+        reply += "\n\n_No source was cited, so check this against your notes._"
+    msg.content = reply
     await msg.update()

@@ -1,11 +1,12 @@
 # 🎓 StudyBuddy AI
 
-StudyBuddy is a sleek, AI-powered college assistant designed to help students master their coursework. Built with **Chainlit** and powered by **Google Gemini 2.5 Flash**, it provides instant explanations, summarizes topics, and provides career guidance—all within a premium dark-themed interface.
+StudyBuddy is a sleek, AI-powered college assistant designed to help students master their coursework. Built with **Chainlit** and powered by **Google Gemini**, it provides instant explanations, summarizes topics, and provides career guidance—all within a premium dark-themed interface.
 
 ![StudyBuddy UI](https://raw.githubusercontent.com/abhishikth06/studybuddy-ai/master/.github/preview.png) *(Preview placeholder)*
 
 ## ✨ Features
 
+- 🔎 **Cited answers**: Answers from your own PDFs, with the file and page.
 - 📚 **Concept Mastery**: Clear, jargon-free explanations of complex academic topics.
 - 📝 **Study Support**: Instant summaries, quiz generation, and lecture breakdown.
 - 🎓 **Campus Life**: Advice on time management, productivity, and stress handling.
@@ -15,7 +16,7 @@ StudyBuddy is a sleek, AI-powered college assistant designed to help students ma
 ## 🛠️ Tech Stack
 
 - **Logic**: Python 3.10+
-- **LLM**: Google Gemini 2.5 Flash API
+- **LLM**: Google Gemini API
 - **UI Framework**: Chainlit
 - **Environment**: python-dotenv
 
@@ -39,10 +40,21 @@ GEMINI_API_KEY=your_api_key_here
 ```
 > Get your free key at [aistudio.google.com](https://aistudio.google.com)
 
-### 4. Launch StudyBuddy
+### 4. Add your course files
+Put PDFs in `data/`, then run:
+```bash
+python ingest.py
+```
+The text is sent to the Gemini API to be indexed.
+
+### 5. Launch StudyBuddy
 ```bash
 chainlit run app.py -w
 ```
+
+## 📊 Measure accuracy
+Copy `eval/questions.example.jsonl` to `eval/questions.jsonl`, write your own questions, then run `python eval.py`.
+Run the tests with `pip install -r requirements-dev.txt` and `python -m pytest`.
 
 ## 📖 Usage Examples
 
